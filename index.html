@@ -193,6 +193,8 @@
         <div id="stats">
             Очки: <span id="score">0</span><br>
             Комбо: <span id="combo">0</span><br>
+            Правильні: <span id="correct">0</span><br>
+            Неправильні: <span id="wrong">0</span><br>
             Таймер: <span id="timer">—</span>
         </div>
 
@@ -215,6 +217,7 @@
 </div>
 </div>
 <script>
+    
 /* ----------- ЗОВНІШНІЙ API (можна підключити) ----------------
 const EXTERNAL_API_URL = "https://example.com/words.json";
 ---------------------------------------------------------------- */
@@ -1039,11 +1042,12 @@ const wordsFallback = [
     { "word": "тричі", "pos": "num" },
     { "word": "чотирикратно", "pos": "num" }
 ];
-
 let words = [...wordsFallback];
 let current = null;
 let score = 0;
 let combo = 0;
+let correctCount = 0;
+let wrongCount = 0;
 let timer = null;
 let timeLeft = 0;
 
@@ -1064,10 +1068,16 @@ async function startGame() {
     document.getElementById("end-screen").style.display = "none";
     document.getElementById("game").style.display = "block";
 
+    // Скидаємо статистику
     score = 0;
     combo = 0;
+    correctCount = 0;
+    wrongCount = 0;
+
     document.getElementById("score").innerText = 0;
     document.getElementById("combo").innerText = 0;
+    document.getElementById("correct").innerText = 0;
+    document.getElementById("wrong").innerText = 0;
     document.getElementById("result").innerText = "";
 
     const mode = document.getElementById("mode").value;
@@ -1091,6 +1101,8 @@ async function startGame() {
 function nextWord() {
     current = words[Math.floor(Math.random() * words.length)];
     document.getElementById("word").innerText = current.word;
+    // розблокуємо кнопки
+    document.querySelectorAll(".btn").forEach(b => b.disabled = false);
 }
 
 document.querySelectorAll(".btn").forEach(btn => {
@@ -1098,28 +1110,37 @@ document.querySelectorAll(".btn").forEach(btn => {
 });
 
 function checkAnswer(pos, btn) {
+    // блокуємо кнопки, щоб дитина не накручувала бали
+    document.querySelectorAll(".btn").forEach(b => b.disabled = true);
+
     let isCorrect = pos === current.pos;
 
     if (isCorrect) {
         score += 10;
         combo++;
-        if (combo % 3 === 0) score += 5;
+        correctCount++;
+
+        if (combo % 3 === 0) score += 5; // бонус за комбо
 
         btn.classList.add("correct");
         document.getElementById("result").innerText = "Правильно!";
     } else {
         combo = 0;
+        wrongCount++;
         btn.classList.add("wrong");
         document.getElementById("result").innerText = "Неправильно!";
     }
 
+    // оновлюємо статистику
     document.getElementById("score").innerText = score;
     document.getElementById("combo").innerText = combo;
+    document.getElementById("correct").innerText = correctCount;
+    document.getElementById("wrong").innerText = wrongCount;
 
     setTimeout(() => {
         btn.classList.remove("correct", "wrong");
         nextWord();
-    }, 300);
+    }, 500); // трошки більше часу для анімації
 }
 
 function endGame() {
