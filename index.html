@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<title>Гра: Визнач частину мови 🤗</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f1f8ff;
+        margin: 0;
+        padding: 20px;
+        text-align: center;
+    }
+
+    h1 {
+    font-size: 3rem;
+    font-weight: 900;
+    text-align: center;
+    background: linear-gradient(90deg, #ff3cac, #ff9a3c, #ffee3c, #3cffb4, #3c6eff);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradientShift 4s ease infinite, flicker 2s infinite;
+    text-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+    }
+
+@keyframes gradientShift {
+    0% {background-position: 0% 50%;}
+    50% {background-position: 100% 50%;}
+    100% {background-position: 0% 50%;}
+    }
+
+@keyframes flicker {
+    0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {opacity: 0.5;}
+    20%, 22%, 24%, 55% {opacity: 0.6;}
+    }
+
+    #game-container {
+        max-width: 500px;
+        margin: auto;
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 0 10px #0002;
+    }
+
+    .word-display {
+        font-size: 40px;
+        margin: 20px 0;
+        font-weight: bold;
+        color: #003b7a;
+    }
+
+    .btn {
+    background: linear-gradient(135deg, #ff9a3c, #ff6f3c);
+    color: #fff;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 14px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(255, 120, 50, 0.4);
+    transition: 0.25s ease;
+    letter-spacing: 0.5px;
+    margin: 10px;
+        }
+    .btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(255, 120, 50, 0.55);
+    background: linear-gradient(135deg, #ffaa5c, #ff7f5c);
+    }
+
+    .correct {
+        background: #b4ffb4 !important;
+    }
+    .wrong {
+        background: #ffb4b4 !important;
+    }
+
+    #controls select, #controls button {
+        padding: 10px;
+        font-size: 18px;
+        margin: 5px;
+    }
+
+    #stats {
+        margin-top: 15px;
+        font-size: 18px;
+    }
+
+    #result {
+        margin-top: 10px;
+        font-weight: bold;
+        height: 24px;
+    }
+
+    #end-screen {
+        display: none;
+        padding: 20px;
+    }
+
+    #startBtn {
+    background: linear-gradient(135deg, #ffb347, #ffcc33); /* яскравий градієнт */
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: bold;
+    padding: 15px 30px;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    box-shadow: 0 6px 15px rgba(255, 180, 70, 0.5);
+    transition: all 0.3s ease;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+}
+
+    #startBtn:hover {
+        transform: translateY(-4px) scale(1.05);
+        box-shadow: 0 10px 20px rgba(255, 180, 70, 0.6);
+        background: linear-gradient(135deg, #ffc466, #ffd633);
+    }
+
+    #startBtn:active {
+        transform: translateY(0) scale(0.98);
+        box-shadow: 0 4px 10px rgba(255, 180, 70, 0.4);
+    }
+
+    #stats {
+    background: linear-gradient(135deg, #ffe066, #ff9a66, #ff66b3);
+    padding: 15px 20px;
+    border-radius: 15px;
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: bold;
+    text-align: center;
+    box-shadow: 0 6px 15px rgba(255, 150, 100, 0.5);
+    animation: statsFlicker 2s infinite;
+    margin-top: 20px;
+}
+
+
+#stats span {
+    display: inline-block;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.2);
+    margin: 2px;
+    transition: transform 0.3s;
+}
+
+#stats span:hover {
+    transform: scale(1.2);
+    background: rgba(255,255,255,0.4);
+}
+
+
+</style>
+</head>
+<body>
+
+<h1>✒️ Гра: Визнач частину мови 🧩</h1>
+
+<div id="game-container">
+
+    <div id="controls">
+        <label>Режим:</label>
+        <select id="mode">
+            <option value="endless">Нескінченний</option>
+            <option value="timed">Час</option>
+        </select>
+
+        <label id="time-label" style="display:none;">Тривалість:</label>
+        <select id="time-select" style="display:none;">
+            <option value="30">30 сек</option>
+            <option value="60">1 хв</option>
+            <option value="300">5 хв</option>
+            <option value="600">10 хв</option>
+        </select>
+
+        <button id="startBtn">Старт</button>
+    </div>
+
+    <div id="game" style="display:none;">
+        <div class="word-display" id="word"></div>
+
+        <button class="btn" data-pos="adj">Прикметник</button>
+        <button class="btn" data-pos="num">Числівник</button>
+        <button class="btn" data-pos="verb">Дієслово</button>
+        <button class="btn" data-pos="noun">Іменник</button>
+
+        <div id="stats">
+            Очки: <span id="score">0</span><br>
+            Комбо: <span id="combo">0</span><br>
+            Таймер: <span id="timer">—</span>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <div id="end-screen">
+        <h2>Гра завершена!</h2>
+        <p>Ваш результат: <span id="final-score"></span></p>
+        <button onclick="startGame()">Грати ще раз</button>
+    </div>
+
+</div>
+<div id="footter">
+    <p>
+  <a href="https://reedfoxx.github.io/main/" target="_blank" style="text-decoration:none; color:#ff4d6d;">
+    Створено з ❤️ для вивчення української мови.
+  </a>
+</p>
+</div>
+</div>
+<script>
+/* ----------- ЗОВНІШНІЙ API (можна підключити) ----------------
+const EXTERNAL_API_URL = "https://example.com/words.json";
+---------------------------------------------------------------- */
+
+const wordsFallback = [
+    { "word": "рік", "pos": "noun" },
+    { "word": "час", "pos": "noun" },
+    { "word": "людина", "pos": "noun" },
+    { "word": "життя", "pos": "noun" },
+    { "word": "світ", "pos": "noun" },
+    { "word": "рука", "pos": "noun" },
+    { "word": "день", "pos": "noun" },
+    { "word": "земля", "pos": "noun" },
+    { "word": "робота", "pos": "noun" },
+    { "word": "місце", "pos": "noun" },
+    { "word": "голова", "pos": "noun" },
+    { "word": "слово", "pos": "noun" },
+    { "word": "справа", "pos": "noun" },
+    { "word": "око", "pos": "noun" },
+    { "word": "народ", "pos": "noun" },
+    { "word": "місто", "pos": "noun" },
+    { "word": "мова", "pos": "noun" },
+    { "word": "сім'я", "pos": "noun" },
+    { "word": "країна", "pos": "noun" },
+    { "word": "бік", "pos": "noun" },
+    { "word": "допомога", "pos": "noun" },
+    { "word": "серце", "pos": "noun" },
+    { "word": "сила", "pos": "noun" },
+    { "word": "питання", "pos": "noun" },
+    { "word": "дитина", "pos": "noun" },
+    { "word": "ніч", "pos": "noun" },
+    { "word": "дорога", "pos": "noun" },
+    { "word": "вода", "pos": "noun" },
+    { "word": "двері", "pos": "noun" },
+    { "word": "кінець", "pos": "noun" },
+    { "word": "поле", "pos": "noun" },
+    { "word": "держава", "pos": "noun" },
+    { "word": "війна", "pos": "noun" },
+    { "word": "частина", "pos": "noun" },
+    { "word": "можливість", "pos": "noun" },
+    { "word": "хлопець", "pos": "noun" },
+    { "word": "історія", "pos": "noun" },
+    { "word": "система", "pos": "noun" },
+    { "word": "назва", "pos": "noun" },
+    { "word": "форма", "pos": "noun" },
+    { "word": "право", "pos": "noun" },
+    { "word": "рішення", "pos": "noun" },
+    { "word": "рух", "pos": "noun" },
+    { "word": "група", "pos": "noun" },
+    { "word": "школа", "pos": "noun" },
+    { "word": "лікар", "pos": "noun" },
+    { "word": "президент", "pos": "noun" },
+    { "word": "відношення", "pos": "noun" },
+    { "word": "погляд", "pos": "noun" },
+    { "word": "команда", "pos": "noun" },
+    { "word": "мама", "pos": "noun" },
+    { "word": "тато", "pos": "noun" },
+    { "word": "батько", "pos": "noun" },
+    { "word": "мати", "pos": "noun" },
+    { "word": "син", "pos": "noun" },
+    { "word": "дочка", "pos": "noun" },
+    { "word": "брат", "pos": "noun" },
+    { "word": "сестра", "pos": "noun" },
+    { "word": "автомобіль", "pos": "noun" },
+    { "word": "гроші", "pos": "noun" },
+    { "word": "долар", "pos": "noun" },
+    { "word": "євро", "pos": "noun" },
+    { "word": "ринок", "pos": "noun" },
+    { "word": "телефон", "pos": "noun" },
+    { "word": "газета", "pos": "noun" },
+    { "word": "музика", "pos": "noun" },
+    { "word": "кіно", "pos": "noun" },
+    { "word": "книга", "pos": "noun" },
+    { "word": "повітря", "pos": "noun" },
+    { "word": "вогонь", "pos": "noun" },
+    { "word": "ліс", "pos": "noun" },
+    { "word": "море", "pos": "noun" },
+    { "word": "хліб", "pos": "noun" },
+    { "word": "ранок", "pos": "noun" },
+    { "word": "вечір", "pos": "noun" },
+    { "word": "обід", "pos": "noun" },
+    { "word": "закон", "pos": "noun" },
+    { "word": "армія", "pos": "noun" },
+    { "word": "бог", "pos": "noun" },
+    { "word": "колір", "pos": "noun" },
+    { "word": "звук", "pos": "noun" },
+    { "word": "зміст", "pos": "noun" },
+    { "word": "початок", "pos": "noun" },
+    { "word": "центр", "pos": "noun" },
+    { "word": "район", "pos": "noun" },
+    { "word": "метро", "pos": "noun" },
+    { "word": "вулиця", "pos": "noun" },
+    { "word": "будинок", "pos": "noun" },
+    { "word": "вікно", "pos": "noun" },
+    { "word": "стіл", "pos": "noun" },
+    { "word": "стілець", "pos": "noun" },
+    { "word": "одяг", "pos": "noun" },
+    { "word": "почуття", "pos": "noun" },
+    { "word": "папір", "pos": "noun" },
+    { "word": "лист", "pos": "noun" },
+    { "word": "користь", "pos": "noun" },
+    { "word": "значення", "pos": "noun" },
+    { "word": "ціль", "pos": "noun" },
+    { "word": "проблема", "pos": "noun" },
+    { "word": "дослідження", "pos": "noun" },
+    { "word": "енергія", "pos": "noun" },
+    { "word": "літо", "pos": "noun" },
+    { "word": "зима", "pos": "noun" },
+    { "word": "осінь", "pos": "noun" },
+    { "word": "весна", "pos": "noun" },
+    { "word": "хвилина", "pos": "noun" },
+    { "word": "секунда", "pos": "noun" },
+    { "word": "година", "pos": "noun" },
+    { "word": "місяць", "pos": "noun" },
+    { "word": "тиждень", "pos": "noun" },
+    { "word": "область", "pos": "noun" },
+    { "word": "населення", "pos": "noun" },
+    { "word": "влада", "pos": "noun" },
+    { "word": "уряд", "pos": "noun" },
+    { "word": "преса", "pos": "noun" },
+    { "word": "інформація", "pos": "noun" },
+    { "word": "компанія", "pos": "noun" },
+    { "word": "результат", "pos": "noun" },
+    { "word": "спосіб", "pos": "noun" },
+    { "word": "якість", "pos": "noun" },
+    { "word": "кількість", "pos": "noun" },
+    { "word": "ціна", "pos": "noun" },
+    { "word": "магазин", "pos": "noun" },
+    { "word": "клієнт", "pos": "noun" },
+    { "word": "товар", "pos": "noun" },
+    { "word": "міра", "pos": "noun" },
+    { "word": "вартість", "pos": "noun" },
+    { "word": "зміна", "pos": "noun" },
+    { "word": "зростання", "pos": "noun" },
+    { "word": "розвиток", "pos": "noun" },
+    { "word": "потреба", "pos": "noun" },
+    { "word": "досвід", "pos": "noun" },
+    { "word": "культура", "pos": "noun" },
+    { "word": "мистецтво", "pos": "noun" },
+    { "word": "театр", "pos": "noun" },
+    { "word": "ідея", "pos": "noun" },
+    { "word": "думка", "pos": "noun" },
+    { "word": "свідомість", "pos": "noun" },
+    { "word": "пам'ять", "pos": "noun" },
+    { "word": "доля", "pos": "noun" },
+    { "word": "щастя", "pos": "noun" },
+    { "word": "біль", "pos": "noun" },
+    { "word": "страх", "pos": "noun" },
+    { "word": "радість", "pos": "noun" },
+    { "word": "гнів", "pos": "noun" },
+    { "word": "дощ", "pos": "noun" },
+    { "word": "сніг", "pos": "noun" },
+    { "word": "сонце", "pos": "noun" },
+    { "word": "місяць", "pos": "noun" },
+    { "word": "зірка", "pos": "noun" },
+    { "word": "хмара", "pos": "noun" },
+    { "word": "вітер", "pos": "noun" },
+    { "word": "тіло", "pos": "noun" },
+    { "word": "кров", "pos": "noun" },
+    { "word": "ніс", "pos": "noun" },
+    { "word": "рот", "pos": "noun" },
+    { "word": "зуб", "pos": "noun" },
+    { "word": "волосся", "pos": "noun" },
+    { "word": "плече", "pos": "noun" },
+    { "word": "нога", "pos": "noun" },
+    { "word": "палець", "pos": "noun" },
+    { "word": "стіна", "pos": "noun" },
+    { "word": "підлога", "pos": "noun" },
+    { "word": "дах", "pos": "noun" },
+    { "word": "сад", "pos": "noun" },
+    { "word": "квітка", "pos": "noun" },
+    { "word": "дерево", "pos": "noun" },
+    { "word": "трава", "pos": "noun" },
+    { "word": "хвиля", "pos": "noun" },
+    { "word": "берег", "pos": "noun" },
+    { "word": "камінь", "pos": "noun" },
+    { "word": "метал", "pos": "noun" },
+    { "word": "залізо", "pos": "noun" },
+    { "word": "золото", "pos": "noun" },
+    { "word": "срібло", "pos": "noun" },
+    { "word": "м'ясо", "pos": "noun" },
+    { "word": "риба", "pos": "noun" },
+    { "word": "сир", "pos": "noun" },
+    { "word": "молоко", "pos": "noun" },
+    { "word": "чай", "pos": "noun" },
+    { "word": "кава", "pos": "noun" },
+    { "word": "цукор", "pos": "noun" },
+    { "word": "сіль", "pos": "noun" },
+    { "word": "ліжко", "pos": "noun" },
+    { "word": "ключ", "pos": "noun" },
+    { "word": "паспорт", "pos": "noun" },
+    { "word": "багаж", "pos": "noun" },
+    { "word": "радіо", "pos": "noun" },
+    { "word": "комп'ютер", "pos": "noun" },
+    { "word": "програма", "pos": "noun" },
+    { "word": "мережа", "pos": "noun" },
+    { "word": "інтернет", "pos": "noun" },
+    { "word": "факт", "pos": "noun" },
+    { "word": "теорія", "pos": "noun" },
+    { "word": "наука", "pos": "noun" },
+    { "word": "освіта", "pos": "noun" },
+    { "word": "знання", "pos": "noun" },
+    { "word": "університет", "pos": "noun" },
+    { "word": "податок", "pos": "noun" },
+    { "word": "кредит", "pos": "noun" },
+    { "word": "борг", "pos": "noun" },
+    { "word": "рахунок", "pos": "noun" },
+    { "word": "договір", "pos": "noun" },
+    { "word": "політика", "pos": "noun" },
+    { "word": "вибори", "pos": "noun" },
+    { "word": "парламент", "pos": "noun" },
+    { "word": "депутат", "pos": "noun" },
+    { "word": "служба", "pos": "noun" },
+    { "word": "посада", "pos": "noun" },
+    { "word": "працівник", "pos": "noun" },
+    { "word": "колега", "pos": "noun" },
+    { "word": "офіс", "pos": "noun" },
+    { "word": "будівля", "pos": "noun" },
+    { "word": "площа", "pos": "noun" },
+    { "word": "самота", "pos": "noun" },
+    { "word": "початок", "pos": "noun" },
+    { "word": "зв'язок", "pos": "noun" },
+    { "word": "подія", "pos": "noun" },
+    { "word": "обмін", "pos": "noun" },
+    { "word": "розмова", "pos": "noun" },
+    { "word": "лист", "pos": "noun" },
+    { "word": "новина", "pos": "noun" },
+    { "word": "причина", "pos": "noun" },
+    { "word": "наслідок", "pos": "noun" },
+    { "word": "висновок", "pos": "noun" },
+    { "word": "контроль", "pos": "noun" },
+    { "word": "захист", "pos": "noun" },
+    { "word": "ризик", "pos": "noun" },
+    { "word": "аеропорт", "pos": "noun" },
+    { "word": "потяг", "pos": "noun" },
+    { "word": "автобус", "pos": "noun" },
+    { "word": "літак", "pos": "noun" },
+    { "word": "квиток", "pos": "noun" },
+    { "word": "подорож", "pos": "noun" },
+    { "word": "тунель", "pos": "noun" },
+    { "word": "міст", "pos": "noun" },
+    { "word": "річка", "pos": "noun" },
+    { "word": "озеро", "pos": "noun" },
+    { "word": "гора", "pos": "noun" },
+    { "word": "простір", "pos": "noun" },
+    { "word": "глибина", "pos": "noun" },
+    { "word": "висота", "pos": "noun" },
+    { "word": "ширина", "pos": "noun" },
+    { "word": "довжина", "pos": "noun" },
+    { "word": "вага", "pos": "noun" },
+    { "word": "об'єм", "pos": "noun" },
+    { "word": "температура", "pos": "noun" },
+    { "word": "тиск", "pos": "noun" },
+    { "word": "світло", "pos": "noun" },
+    { "word": "тінь", "pos": "noun" },
+    { "word": "поверхня", "pos": "noun" },
+    { "word": "суд", "pos": "noun" },
+    { "word": "злочин", "pos": "noun" },
+    { "word": "покарання", "pos": "noun" },
+    { "word": "тюрма", "pos": "noun" },
+    { "word": "свобода", "pos": "noun" },
+    { "word": "рівність", "pos": "noun" },
+    { "word": "захисник", "pos": "noun" },
+    { "word": "жертва", "pos": "noun" },
+    { "word": "заява", "pos": "noun" },
+    { "word": "призначення", "pos": "noun" },
+    { "word": "виконання", "pos": "noun" },
+    { "word": "документ", "pos": "noun" },
+    { "word": "доказ", "pos": "noun" },
+    { "word": "техніка", "pos": "noun" },
+    { "word": "машина", "pos": "noun" },
+    { "word": "двигун", "pos": "noun" },
+    { "word": "конструкція", "pos": "noun" },
+    { "word": "матеріал", "pos": "noun" },
+    { "word": "пластик", "pos": "noun" },
+    { "word": "скло", "pos": "noun" },
+    { "word": "деревина", "pos": "noun" },
+    { "word": "бути", "pos": "verb" },
+    { "word": "мати", "pos": "verb" },
+    { "word": "могти", "pos": "verb" },
+    { "word": "знати", "pos": "verb" },
+    { "word": "сказати", "pos": "verb" },
+    { "word": "робити", "pos": "verb" },
+    { "word": "йти", "pos": "verb" },
+    { "word": "бачити", "pos": "verb" },
+    { "word": "хотіти", "pos": "verb" },
+    { "word": "давати", "pos": "verb" },
+    { "word": "жити", "pos": "verb" },
+    { "word": "говорити", "pos": "verb" },
+    { "word": "почати", "pos": "verb" },
+    { "word": "стати", "pos": "verb" },
+    { "word": "взяти", "pos": "verb" },
+    { "word": "дивитися", "pos": "verb" },
+    { "word": "питати", "pos": "verb" },
+    { "word": "думати", "pos": "verb" },
+    { "word": "любити", "pos": "verb" },
+    { "word": "працювати", "pos": "verb" },
+    { "word": "чекати", "pos": "verb" },
+    { "word": "розуміти", "pos": "verb" },
+    { "word": "знаходити", "pos": "verb" },
+    { "word": "вчити", "pos": "verb" },
+    { "word": "відповідати", "pos": "verb" },
+    { "word": "допомагати", "pos": "verb" },
+    { "word": "показувати", "pos": "verb" },
+    { "word": "тримати", "pos": "verb" },
+    { "word": "слухати", "pos": "verb" },
+    { "word": "відкривати", "pos": "verb" },
+    { "word": "закривати", "pos": "verb" },
+    { "word": "їхати", "pos": "verb" },
+    { "word": "приїхати", "pos": "verb" },
+    { "word": "залишити", "pos": "verb" },
+    { "word": "встати", "pos": "verb" },
+    { "word": "сидіти", "pos": "verb" },
+    { "word": "лягати", "pos": "verb" },
+    { "word": "спати", "pos": "verb" },
+    { "word": "їсти", "pos": "verb" },
+    { "word": "пити", "pos": "verb" },
+    { "word": "купувати", "pos": "verb" },
+    { "word": "продавати", "pos": "verb" },
+    { "word": "писати", "pos": "verb" },
+    { "word": "читати", "pos": "verb" },
+    { "word": "малювати", "pos": "verb" },
+    { "word": "грати", "pos": "verb" },
+    { "word": "використовувати", "pos": "verb" },
+    { "word": "створювати", "pos": "verb" },
+    { "word": "змінювати", "pos": "verb" },
+    { "word": "зустрічати", "pos": "verb" },
+    { "word": "передавати", "pos": "verb" },
+    { "word": "відчувати", "pos": "verb" },
+    { "word": "називати", "pos": "verb" },
+    { "word": "брати", "pos": "verb" },
+    { "word": "належати", "pos": "verb" },
+    { "word": "досягати", "pos": "verb" },
+    { "word": "забезпечити", "pos": "verb" },
+    { "word": "продовжити", "pos": "verb" },
+    { "word": "вирішити", "pos": "verb" },
+    { "word": "створити", "pos": "verb" },
+    { "word": "розвивати", "pos": "verb" },
+    { "word": "приймати", "pos": "verb" },
+    { "word": "вимагати", "pos": "verb" },
+    { "word": "вести", "pos": "verb" },
+    { "word": "отримати", "pos": "verb" },
+    { "word": "повернутися", "pos": "verb" },
+    { "word": "дозволити", "pos": "verb" },
+    { "word": "зрозуміти", "pos": "verb" },
+    { "word": "покласти", "pos": "verb" },
+    { "word": "сидіти", "pos": "verb" },
+    { "word": "бігти", "pos": "verb" },
+    { "word": "ходити", "pos": "verb" },
+    { "word": "летіти", "pos": "verb" },
+    { "word": "стояти", "pos": "verb" },
+    { "word": "лежати", "pos": "verb" },
+    { "word": "співати", "pos": "verb" },
+    { "word": "танцювати", "pos": "verb" },
+    { "word": "мандрувати", "pos": "verb" },
+    { "word": "шукати", "pos": "verb" },
+    { "word": "гуляти", "pos": "verb" },
+    { "word": "ловити", "pos": "verb" },
+    { "word": "кидати", "pos": "verb" },
+    { "word": "бити", "pos": "verb" },
+    { "word": "боротися", "pos": "verb" },
+    { "word": "перемогти", "pos": "verb" },
+    { "word": "захищати", "pos": "verb" },
+    { "word": "рятувати", "pos": "verb" },
+    { "word": "будувати", "pos": "verb" },
+    { "word": "руйнувати", "pos": "verb" },
+    { "word": "фарбувати", "pos": "verb" },
+    { "word": "стрибати", "pos": "verb" },
+    { "word": "падати", "pos": "verb" },
+    { "word": "піднімати", "pos": "verb" },
+    { "word": "спускати", "pos": "verb" },
+    { "word": "плисти", "pos": "verb" },
+    { "word": "світити", "pos": "verb" },
+    { "word": "гріти", "pos": "verb" },
+    { "word": "охолоджувати", "pos": "verb" },
+    { "word": "нагрівати", "pos": "verb" },
+    { "word": "обговорювати", "pos": "verb" },
+    { "word": "сперечатися", "pos": "verb" },
+    { "word": "погоджуватися", "pos": "verb" },
+    { "word": "пропонувати", "pos": "verb" },
+    { "word": "відмовляти", "pos": "verb" },
+    { "word": "дякувати", "pos": "verb" },
+    { "word": "вибачати", "pos": "verb" },
+    { "word": "посміхатися", "pos": "verb" },
+    { "word": "плакати", "pos": "verb" },
+    { "word": "сміятися", "pos": "verb" },
+    { "word": "кричати", "pos": "verb" },
+    { "word": "шепотіти", "pos": "verb" },
+    { "word": "починати", "pos": "verb" },
+    { "word": "закінчувати", "pos": "verb" },
+    { "word": "вмикати", "pos": "verb" },
+    { "word": "вимикати", "pos": "verb" },
+    { "word": "рахувати", "pos": "verb" },
+    { "word": "збирати", "pos": "verb" },
+    { "word": "розділяти", "pos": "verb" },
+    { "word": "вкладати", "pos": "verb" },
+    { "word": "витягати", "pos": "verb" },
+    { "word": "входити", "pos": "verb" },
+    { "word": "виходити", "pos": "verb" },
+    { "word": "приносити", "pos": "verb" },
+    { "word": "відносити", "pos": "verb" },
+    { "word": "вести", "pos": "verb" },
+    { "word": "їхати", "pos": "verb" },
+    { "word": "летіти", "pos": "verb" },
+    { "word": "досягти", "pos": "verb" },
+    { "word": "забути", "pos": "verb" },
+    { "word": "пам'ятати", "pos": "verb" },
+    { "word": "уявляти", "pos": "verb" },
+    { "word": "порівнювати", "pos": "verb" },
+    { "word": "аналізувати", "pos": "verb" },
+    { "word": "описувати", "pos": "verb" },
+    { "word": "пояснювати", "pos": "verb" },
+    { "word": "інформувати", "pos": "verb" },
+    { "word": "повідомляти", "pos": "verb" },
+    { "word": "надсилати", "pos": "verb" },
+    { "word": "отримувати", "pos": "verb" },
+    { "word": "відправляти", "pos": "verb" },
+    { "word": "керувати", "pos": "verb" },
+    { "word": "організувати", "pos": "verb" },
+    { "word": "планувати", "pos": "verb" },
+    { "word": "зберігати", "pos": "verb" },
+    { "word": "тратити", "pos": "verb" },
+    { "word": "витрачати", "pos": "verb" },
+    { "word": "вимірювати", "pos": "verb" },
+    { "word": "зважувати", "pos": "verb" },
+    { "word": "готувати", "pos": "verb" },
+    { "word": "варити", "pos": "verb" },
+    { "word": "смажити", "pos": "verb" },
+    { "word": "різати", "pos": "verb" },
+    { "word": "чистити", "pos": "verb" },
+    { "word": "мити", "pos": "verb" },
+    { "word": "прибирати", "pos": "verb" },
+    { "word": "залишатися", "pos": "verb" },
+    { "word": "зникати", "pos": "verb" },
+    { "word": "помирати", "pos": "verb" },
+    { "word": "народжуватися", "pos": "verb" },
+    { "word": "святкувати", "pos": "verb" },
+    { "word": "вітати", "pos": "verb" },
+    { "word": "дарувати", "pos": "verb" },
+    { "word": "віддавати", "pos": "verb" },
+    { "word": "очікувати", "pos": "verb" },
+    { "word": "сподіватися", "pos": "verb" },
+    { "word": "боятися", "pos": "verb" },
+    { "word": "намагатися", "pos": "verb" },
+    { "word": "повинні", "pos": "verb" },
+    { "word": "змусити", "pos": "verb" },
+    { "word": "досягати", "pos": "verb" },
+    { "word": "поважати", "pos": "verb" },
+    { "word": "ненавидіти", "pos": "verb" },
+    { "word": "цінувати", "pos": "verb" },
+    { "word": "рухатися", "pos": "verb" },
+    { "word": "переходити", "pos": "verb" },
+    { "word": "проходити", "pos": "verb" },
+    { "word": "поспішати", "pos": "verb" },
+    { "word": "зупиняти", "pos": "verb" },
+    { "word": "прокидатися", "pos": "verb" },
+    { "word": "одягати", "pos": "verb" },
+    { "word": "роздягати", "pos": "verb" },
+    { "word": "тренуватися", "pos": "verb" },
+    { "word": "відпочивати", "pos": "verb" },
+    { "word": "дзвонити", "pos": "verb" },
+    { "word": "тиснути", "pos": "verb" },
+    { "word": "тягнути", "pos": "verb" },
+    { "word": "штовхати", "pos": "verb" },
+    { "word": "розповідати", "pos": "verb" },
+    { "word": "підтверджувати", "pos": "verb" },
+    { "word": "заперечувати", "pos": "verb" },
+    { "word": "великий", "pos": "adj" },
+    { "word": "новий", "pos": "adj" },
+    { "word": "старий", "pos": "adj" },
+    { "word": "добрий", "pos": "adj" },
+    { "word": "малий", "pos": "adj" },
+    { "word": "високий", "pos": "adj" },
+    { "word": "низький", "pos": "adj" },
+    { "word": "далекий", "pos": "adj" },
+    { "word": "близький", "pos": "adj" },
+    { "word": "широкий", "pos": "adj" },
+    { "word": "вузький", "pos": "adj" },
+    { "word": "довгий", "pos": "adj" },
+    { "word": "короткий", "pos": "adj" },
+    { "word": "теплий", "pos": "adj" },
+    { "word": "холодний", "pos": "adj" },
+    { "word": "гарячий", "pos": "adj" },
+    { "word": "світлий", "pos": "adj" },
+    { "word": "темний", "pos": "adj" },
+    { "word": "чорний", "pos": "adj" },
+    { "word": "білий", "pos": "adj" },
+    { "word": "червоний", "pos": "adj" },
+    { "word": "зелений", "pos": "adj" },
+    { "word": "синій", "pos": "adj" },
+    { "word": "жовтий", "pos": "adj" },
+    { "word": "український", "pos": "adj" },
+    { "word": "власний", "pos": "adj" },
+    { "word": "головний", "pos": "adj" },
+    { "word": "інший", "pos": "adj" },
+    { "word": "останній", "pos": "adj" },
+    { "word": "кожен", "pos": "adj" },
+    { "word": "весь", "pos": "adj" },
+    { "word": "такий", "pos": "adj" },
+    { "word": "цілий", "pos": "adj" },
+    { "word": "звичайний", "pos": "adj" },
+    { "word": "особливий", "pos": "adj" },
+    { "word": "вільний", "pos": "adj" },
+    { "word": "повний", "pos": "adj" },
+    { "word": "пустий", "pos": "adj" },
+    { "word": "важливий", "pos": "adj" },
+    { "word": "складний", "pos": "adj" },
+    { "word": "простий", "pos": "adj" },
+    { "word": "легкий", "pos": "adj" },
+    { "word": "сильний", "pos": "adj" },
+    { "word": "слабкий", "pos": "adj" },
+    { "word": "молодий", "pos": "adj" },
+    { "word": "дорогий", "pos": "adj" },
+    { "word": "дешевий", "pos": "adj" },
+    { "word": "швидкий", "pos": "adj" },
+    { "word": "повільний", "pos": "adj" },
+    { "word": "щасливий", "pos": "adj" },
+    { "word": "сумний", "pos": "adj" },
+    { "word": "злий", "pos": "adj" },
+    { "word": "радісний", "pos": "adj" },
+    { "word": "чистий", "pos": "adj" },
+    { "word": "брудний", "pos": "adj" },
+    { "word": "зручний", "pos": "adj" },
+    { "word": "необхідний", "pos": "adj" },
+    { "word": "можливий", "pos": "adj" },
+    { "word": "реальний", "pos": "adj" },
+    { "word": "історичний", "pos": "adj" },
+    { "word": "політичний", "pos": "adj" },
+    { "word": "економічний", "pos": "adj" },
+    { "word": "соціальний", "pos": "adj" },
+    { "word": "національний", "pos": "adj" },
+    { "word": "міжнародний", "pos": "adj" },
+    { "word": "місцевий", "pos": "adj" },
+    { "word": "центральний", "pos": "adj" },
+    { "word": "північний", "pos": "adj" },
+    { "word": "південний", "pos": "adj" },
+    { "word": "західний", "pos": "adj" },
+    { "word": "східний", "pos": "adj" },
+    { "word": "відкритий", "pos": "adj" },
+    { "word": "закритий", "pos": "adj" },
+    { "word": "офіційний", "pos": "adj" },
+    { "word": "особистий", "pos": "adj" },
+    { "word": "фізичний", "pos": "adj" },
+    { "word": "духовний", "pos": "adj" },
+    { "word": "релігійний", "pos": "adj" },
+    { "word": "культурний", "pos": "adj" },
+    { "word": "науковий", "pos": "adj" },
+    { "word": "технічний", "pos": "adj" },
+    { "word": "військовий", "pos": "adj" },
+    { "word": "громадський", "pos": "adj" },
+    { "word": "державний", "pos": "adj" },
+    { "word": "сучасний", "pos": "adj" },
+    { "word": "природний", "pos": "adj" },
+    { "word": "штучний", "pos": "adj" },
+    { "word": "красивий", "pos": "adj" },
+    { "word": "поганий", "pos": "adj" },
+    { "word": "чудовий", "pos": "adj" },
+    { "word": "жахливий", "pos": "adj" },
+    { "word": "правильний", "pos": "adj" },
+    { "word": "неправильний", "pos": "adj" },
+    { "word": "безпечний", "pos": "adj" },
+    { "word": "небезпечний", "pos": "adj" },
+    { "word": "здоровий", "pos": "adj" },
+    { "word": "хворий", "pos": "adj" },
+    { "word": "голодний", "pos": "adj" },
+    { "word": "ситий", "pos": "adj" },
+    { "word": "здатний", "pos": "adj" },
+    { "word": "нездатний", "pos": "adj" },
+    { "word": "готовий", "pos": "adj" },
+    { "word": "свіжий", "pos": "adj" },
+    { "word": "старий", "pos": "adj" },
+    { "word": "солодкий", "pos": "adj" },
+    { "word": "кислий", "pos": "adj" },
+    { "word": "гіркий", "pos": "adj" },
+    { "word": "солоний", "pos": "adj" },
+    { "word": "смачний", "pos": "adj" },
+    { "word": "великий", "pos": "adj" },
+    { "word": "середній", "pos": "adj" },
+    { "word": "маленький", "pos": "adj" },
+    { "word": "тонкий", "pos": "adj" },
+    { "word": "товстий", "pos": "adj" },
+    { "word": "м'який", "pos": "adj" },
+    { "word": "твердий", "pos": "adj" },
+    { "word": "прямий", "pos": "adj" },
+    { "word": "кривий", "pos": "adj" },
+    { "word": "глибокий", "pos": "adj" },
+    { "word": "мілкий", "pos": "adj" },
+    { "word": "ясний", "pos": "adj" },
+    { "word": "тьмяний", "pos": "adj" },
+    { "word": "голосний", "pos": "adj" },
+    { "word": "тихий", "pos": "adj" },
+    { "word": "попередній", "pos": "adj" },
+    { "word": "наступний", "pos": "adj" },
+    { "word": "відомий", "pos": "adj" },
+    { "word": "невідомий", "pos": "adj" },
+    { "word": "активний", "pos": "adj" },
+    { "word": "пасивний", "pos": "adj" },
+    { "word": "цікавий", "pos": "adj" },
+    { "word": "нудний", "pos": "adj" },
+    { "word": "унікальний", "pos": "adj" },
+    { "word": "звичайний", "pos": "adj" },
+    { "word": "постійний", "pos": "adj" },
+    { "word": "тимчасовий", "pos": "adj" },
+    { "word": "загальний", "pos": "adj" },
+    { "word": "окремий", "pos": "adj" },
+    { "word": "серйозний", "pos": "adj" },
+    { "word": "смішний", "pos": "adj" },
+    { "word": "ввічливий", "pos": "adj" },
+    { "word": "грубий", "pos": "adj" },
+    { "word": "розумний", "pos": "adj" },
+    { "word": "дурний", "pos": "adj" },
+    { "word": "успішний", "pos": "adj" },
+    { "word": "невдалий", "pos": "adj" },
+    { "word": "одружений", "pos": "adj" },
+    { "word": "неодружений", "pos": "adj" },
+    { "word": "зайнятий", "pos": "adj" },
+    { "word": "вільний", "pos": "adj" },
+    { "word": "правий", "pos": "adj" },
+    { "word": "лівий", "pos": "adj" },
+    { "word": "верхній", "pos": "adj" },
+    { "word": "нижній", "pos": "adj" },
+    { "word": "зовнішній", "pos": "adj" },
+    { "word": "внутрішній", "pos": "adj" },
+    { "word": "відповідний", "pos": "adj" },
+    { "word": "незалежний", "pos": "adj" },
+    { "word": "залежний", "pos": "adj" },
+    { "word": "основний", "pos": "adj" },
+    { "word": "додатковий", "pos": "adj" },
+    { "word": "достатній", "pos": "adj" },
+    { "word": "недостатній", "pos": "adj" },
+    { "word": "абсолютний", "pos": "adj" },
+    { "word": "відносний", "pos": "adj" },
+    { "word": "логічний", "pos": "adj" },
+    { "word": "безглуздий", "pos": "adj" },
+    { "word": "приємний", "pos": "adj" },
+    { "word": "неприємний", "pos": "adj" },
+    { "word": "потужний", "pos": "adj" },
+    { "word": "слабий", "pos": "adj" },
+    { "word": "багатий", "pos": "adj" },
+    { "word": "бідний", "pos": "adj" },
+    { "word": "талановитий", "pos": "adj" },
+    { "word": "бездарний", "pos": "adj" },
+    { "word": "прозорий", "pos": "adj" },
+    { "word": "мутний", "pos": "adj" },
+    { "word": "гладкий", "pos": "adj" },
+    { "word": "шорсткий", "pos": "adj" },
+    { "word": "корисний", "pos": "adj" },
+    { "word": "шкідливий", "pos": "adj" },
+    { "word": "незрозумілий", "pos": "adj" },
+    { "word": "зрозумілий", "pos": "adj" },
+    { "word": "однорідний", "pos": "adj" },
+    { "word": "різнорідний", "pos": "adj" },
+    { "word": "одночасний", "pos": "adj" },
+    { "word": "послідовний", "pos": "adj" },
+    { "word": "постійний", "pos": "adj" },
+    { "word": "мінливий", "pos": "adj" },
+    { "word": "один", "pos": "num" },
+    { "word": "одна", "pos": "num" },
+    { "word": "одне", "pos": "num" },
+    { "word": "два", "pos": "num" },
+    { "word": "дві", "pos": "num" },
+    { "word": "три", "pos": "num" },
+    { "word": "чотири", "pos": "num" },
+    { "word": "п'ять", "pos": "num" },
+    { "word": "шість", "pos": "num" },
+    { "word": "сім", "pos": "num" },
+    { "word": "вісім", "pos": "num" },
+    { "word": "дев'ять", "pos": "num" },
+    { "word": "десять", "pos": "num" },
+    { "word": "одинадцять", "pos": "num" },
+    { "word": "дванадцять", "pos": "num" },
+    { "word": "тринадцять", "pos": "num" },
+    { "word": "чотирнадцять", "pos": "num" },
+    { "word": "п'ятнадцять", "pos": "num" },
+    { "word": "шістнадцять", "pos": "num" },
+    { "word": "сімнадцять", "pos": "num" },
+    { "word": "вісімнадцять", "pos": "num" },
+    { "word": "дев'ятнадцять", "pos": "num" },
+    { "word": "двадцять", "pos": "num" },
+    { "word": "тридцять", "pos": "num" },
+    { "word": "сорок", "pos": "num" },
+    { "word": "п'ятдесят", "pos": "num" },
+    { "word": "шістдесят", "pos": "num" },
+    { "word": "сімдесят", "pos": "num" },
+    { "word": "вісімдесят", "pos": "num" },
+    { "word": "дев'яносто", "pos": "num" },
+    { "word": "сто", "pos": "num" },
+    { "word": "двісті", "pos": "num" },
+    { "word": "триста", "pos": "num" },
+    { "word": "чотириста", "pos": "num" },
+    { "word": "п'ятсот", "pos": "num" },
+    { "word": "тисяча", "pos": "num" },
+    { "word": "мільйон", "pos": "num" },
+    { "word": "мільярд", "pos": "num" },
+    { "word": "перший", "pos": "num" },
+    { "word": "перша", "pos": "num" },
+    { "word": "перше", "pos": "num" },
+    { "word": "другий", "pos": "num" },
+    { "word": "друга", "pos": "num" },
+    { "word": "друге", "pos": "num" },
+    { "word": "третій", "pos": "num" },
+    { "word": "третя", "pos": "num" },
+    { "word": "третє", "pos": "num" },
+    { "word": "четвертий", "pos": "num" },
+    { "word": "п'ятий", "pos": "num" },
+    { "word": "шостий", "pos": "num" },
+    { "word": "сьомий", "pos": "num" },
+    { "word": "восьмий", "pos": "num" },
+    { "word": "дев'ятий", "pos": "num" },
+    { "word": "десятий", "pos": "num" },
+    { "word": "одинадцятий", "pos": "num" },
+    { "word": "дванадцятий", "pos": "num" },
+    { "word": "двадцятий", "pos": "num" },
+    { "word": "сотий", "pos": "num" },
+    { "word": "тисячний", "pos": "num" },
+    { "word": "мільйонний", "pos": "num" },
+    { "word": "обидва", "pos": "num" },
+    { "word": "обидві", "pos": "num" },
+    { "word": "півтора", "pos": "num" },
+    { "word": "кілька", "pos": "num" },
+    { "word": "багато", "pos": "num" },
+    { "word": "мало", "pos": "num" },
+    { "word": "безліч", "pos": "num" },
+    { "word": "десятки", "pos": "num" },
+    { "word": "сотні", "pos": "num" },
+    { "word": "тисячі", "pos": "num" },
+    { "word": "мільйони", "pos": "num" },
+    { "word": "одного", "pos": "num" },
+    { "word": "одній", "pos": "num" },
+    { "word": "одним", "pos": "num" },
+    { "word": "одну", "pos": "num" },
+    { "word": "двох", "pos": "num" },
+    { "word": "двом", "pos": "num" },
+    { "word": "двома", "pos": "num" },
+    { "word": "трьох", "pos": "num" },
+    { "word": "трьом", "pos": "num" },
+    { "word": "трьома", "pos": "num" },
+    { "word": "чотирьох", "pos": "num" },
+    { "word": "чотирьом", "pos": "num" },
+    { "word": "чотирма", "pos": "num" },
+    { "word": "п'яти", "pos": "num" },
+    { "word": "п'ятьма", "pos": "num" },
+    { "word": "десяти", "pos": "num" },
+    { "word": "десятьма", "pos": "num" },
+    { "word": "ста", "pos": "num" },
+    { "word": "стами", "pos": "num" },
+    { "word": "тисячі", "pos": "num" },
+    { "word": "тисячами", "pos": "num" },
+    { "word": "мільйонів", "pos": "num" },
+    { "word": "першого", "pos": "num" },
+    { "word": "першій", "pos": "num" },
+    { "word": "першим", "pos": "num" },
+    { "word": "другого", "pos": "num" },
+    { "word": "другій", "pos": "num" },
+    { "word": "другим", "pos": "num" },
+    { "word": "третього", "pos": "num" },
+    { "word": "третій", "pos": "num" },
+    { "word": "третім", "pos": "num" },
+    { "word": "четвертого", "pos": "num" },
+    { "word": "четвертій", "pos": "num" },
+    { "word": "четвертим", "pos": "num" },
+    { "word": "п'ятого", "pos": "num" },
+    { "word": "п'ятій", "pos": "num" },
+    { "word": "п'ятим", "pos": "num" },
+    { "word": "шостого", "pos": "num" },
+    { "word": "шостій", "pos": "num" },
+    { "word": "шостим", "pos": "num" },
+    { "word": "сьомого", "pos": "num" },
+    { "word": "сьомій", "pos": "num" },
+    { "word": "сьомим", "pos": "num" },
+    { "word": "восьмого", "pos": "num" },
+    { "word": "восьмій", "pos": "num" },
+    { "word": "восьмим", "pos": "num" },
+    { "word": "дев'ятого", "pos": "num" },
+    { "word": "дев'ятій", "pos": "num" },
+    { "word": "дев'ятим", "pos": "num" },
+    { "word": "десятого", "pos": "num" },
+    { "word": "десятій", "pos": "num" },
+    { "word": "десятим", "pos": "num" },
+    { "word": "одинадцятого", "pos": "num" },
+    { "word": "дванадцятого", "pos": "num" },
+    { "word": "двадцятого", "pos": "num" },
+    { "word": "сотого", "pos": "num" },
+    { "word": "тисячного", "pos": "num" },
+    { "word": "мільйонного", "pos": "num" },
+    { "word": "усіх", "pos": "num" },
+    { "word": "всіма", "pos": "num" },
+    { "word": "кожного", "pos": "num" },
+    { "word": "кожною", "pos": "num" },
+    { "word": "одній", "pos": "num" },
+    { "word": "одним", "pos": "num" },
+    { "word": "двохсотий", "pos": "num" },
+    { "word": "трьохсотий", "pos": "num" },
+    { "word": "чотирьохсотий", "pos": "num" },
+    { "word": "п'ятисотий", "pos": "num" },
+    { "word": "шестисотий", "pos": "num" },
+    { "word": "семисотий", "pos": "num" },
+    { "word": "восьмисотий", "pos": "num" },
+    { "word": "дев'ятисотий", "pos": "num" },
+    { "word": "двохсотого", "pos": "num" },
+    { "word": "тридцятого", "pos": "num" },
+    { "word": "сорокового", "pos": "num" },
+    { "word": "п'ятдесятого", "pos": "num" },
+    { "word": "шістдесятого", "pos": "num" },
+    { "word": "сімдесятого", "pos": "num" },
+    { "word": "вісімдесятого", "pos": "num" },
+    { "word": "дев'яностого", "pos": "num" },
+    { "word": "двохсотим", "pos": "num" },
+    { "word": "тридцятим", "pos": "num" },
+    { "word": "сороковим", "pos": "num" },
+    { "word": "п'ятдесятим", "pos": "num" },
+    { "word": "шістдесятим", "pos": "num" },
+    { "word": "сімдесятим", "pos": "num" },
+    { "word": "вісімдесятим", "pos": "num" },
+    { "word": "дев'яносто", "pos": "num" },
+    { "word": "нуль", "pos": "num" },
+    { "word": "поодинокий", "pos": "num" },
+    { "word": "подвійний", "pos": "num" },
+    { "word": "потрійний", "pos": "num" },
+    { "word": "четверний", "pos": "num" },
+    { "word": "вдвічі", "pos": "num" },
+    { "word": "тричі", "pos": "num" },
+    { "word": "чотирикратно", "pos": "num" }
+];
+
+let words = [...wordsFallback];
+let current = null;
+let score = 0;
+let combo = 0;
+let timer = null;
+let timeLeft = 0;
+
+// Перемикач режимів
+document.getElementById("mode").addEventListener("change", e => {
+    if (e.target.value === "timed") {
+        document.getElementById("time-label").style.display = "inline";
+        document.getElementById("time-select").style.display = "inline";
+    } else {
+        document.getElementById("time-label").style.display = "none";
+        document.getElementById("time-select").style.display = "none";
+    }
+});
+
+document.getElementById("startBtn").addEventListener("click", startGame);
+
+async function startGame() {
+    document.getElementById("end-screen").style.display = "none";
+    document.getElementById("game").style.display = "block";
+
+    score = 0;
+    combo = 0;
+    document.getElementById("score").innerText = 0;
+    document.getElementById("combo").innerText = 0;
+    document.getElementById("result").innerText = "";
+
+    const mode = document.getElementById("mode").value;
+
+    if (mode === "timed") {
+        timeLeft = parseInt(document.getElementById("time-select").value);
+        document.getElementById("timer").innerText = timeLeft + " сек";
+
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById("timer").innerText = timeLeft + " сек";
+            if (timeLeft <= 0) endGame();
+        }, 1000);
+    } else {
+        document.getElementById("timer").innerText = "—";
+    }
+
+    nextWord();
+}
+
+function nextWord() {
+    current = words[Math.floor(Math.random() * words.length)];
+    document.getElementById("word").innerText = current.word;
+}
+
+document.querySelectorAll(".btn").forEach(btn => {
+    btn.addEventListener("click", () => checkAnswer(btn.dataset.pos, btn));
+});
+
+function checkAnswer(pos, btn) {
+    let isCorrect = pos === current.pos;
+
+    if (isCorrect) {
+        score += 10;
+        combo++;
+        if (combo % 3 === 0) score += 5;
+
+        btn.classList.add("correct");
+        document.getElementById("result").innerText = "Правильно!";
+    } else {
+        combo = 0;
+        btn.classList.add("wrong");
+        document.getElementById("result").innerText = "Неправильно!";
+    }
+
+    document.getElementById("score").innerText = score;
+    document.getElementById("combo").innerText = combo;
+
+    setTimeout(() => {
+        btn.classList.remove("correct", "wrong");
+        nextWord();
+    }, 300);
+}
+
+function endGame() {
+    clearInterval(timer);
+
+    document.getElementById("final-score").innerText = score;
+    document.getElementById("end-screen").style.display = "block";
+    document.getElementById("game").style.display = "none";
+}
+</script>
+
+</body>
+</html>
